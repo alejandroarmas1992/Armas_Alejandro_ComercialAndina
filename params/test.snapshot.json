@@ -30,7 +30,7 @@
       "properties": {
         "deleteRetentionPolicy": {
           "enabled": true,
-          "days": 14
+          "days": 30
         }
       }
     },
@@ -46,7 +46,7 @@
   ],
   "diagnostics": [],
   "outputs": {
-    "storageAccountName": "stdevopsjlwvsv65md3ba",
-    "storageAccountId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-udla-iac-demo/providers/Microsoft.Storage/storageAccounts/stdevopsjlwvsv65md3ba"
+    "storageAccountId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-udla-iac-demo/providers/Microsoft.Storage/storageAccounts/stdevopsjlwvsv65md3ba",
+    "storageAccountName": "stdevopsjlwvsv65md3ba"
   }
 }

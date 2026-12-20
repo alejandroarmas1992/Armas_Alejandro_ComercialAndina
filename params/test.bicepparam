@@ -4,4 +4,4 @@ param environment = 'test'
 param location = 'westus'
 param resourcePrefix = 'stdevops'
 param storageSku = 'Standard_LRS'
-param blobDeleteRetentionDays = 14
+param blobDeleteRetentionDays = 30
