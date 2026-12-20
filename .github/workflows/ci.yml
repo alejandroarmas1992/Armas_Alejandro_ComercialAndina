@@ -214,22 +214,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-    verificar_entrega:
-    name: Verificar disponibilidad para entrega
-    needs: [probar_app]
-    runs-on: ubuntu-latest
+  verificar_entrega:
+      name: Verificar disponibilidad para entrega
+      needs: [probar_app]
+      runs-on: ubuntu-latest
 
-    steps:
+      steps:
       - name: Preparar Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+        python-version: '3.12'
 
       - name: Descargar aplicacion validada
         uses: actions/download-artifact@v8
         with:
-          name: aplicacion-validada
-          path: artefacto
+        name: aplicacion-validada
+        path: artefacto
 
       - name: Verificar integridad del artefacto
         shell: bash
