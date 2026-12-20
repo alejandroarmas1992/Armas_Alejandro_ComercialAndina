@@ -2,7 +2,9 @@ name: Integracion continua Comercial Andina
 
 'on':
   push:
-    branches: [main]
+    branches:
+      - main
+      - tarea2-calidad-aplicacion
 
   pull_request:
     branches: [main]
@@ -17,6 +19,9 @@ name: Integracion continua Comercial Andina
 
 permissions:
   contents: read
+
+env:
+  MAINTENANCE_MODE: 'false'
 
 jobs:
 
@@ -209,6 +214,86 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  verificar_entrega:
+    name: Verificar disponibilidad para entrega
+    needs: [probar_app]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Descargar aplicacion validada
+        uses: actions/download-artifact@v8
+        with:
+          name: aplicacion-validada
+          path: artefacto
+
+      - name: Verificar integridad del artefacto
+        shell: bash
+        run: |
+          cd artefacto
+          sha256sum -c SHA256SUMS
+          test "$(cat commit.txt)" = "$GITHUB_SHA"
+
+      - name: Ejecutar aplicacion desde el artefacto
+        shell: bash
+        run: |
+          mkdir -p ejecucion
+
+          tar -xzf artefacto/portal-pedidos.tgz \
+            -C ejecucion
+
+          cd ejecucion
+
+          MAINTENANCE_MODE="$MAINTENANCE_MODE" \
+            PORT=8080 python -m app.main \
+            > servidor.log 2>&1 &
+
+          echo $! > servidor.pid
+
+      - name: Comprobar disponibilidad HTTP
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          import time
+          import urllib.request
+          import urllib.error
+
+          url = "http://localhost:8080/salud"
+
+          for intento in range(20):
+              try:
+                  with urllib.request.urlopen(url, timeout=2) as respuesta:
+                      codigo = respuesta.status
+                      datos = json.load(respuesta)
+                  break
+
+              except urllib.error.HTTPError as error:
+                  codigo = error.code
+                  datos = json.load(error)
+                  break
+
+              except (urllib.error.URLError, TimeoutError):
+                  time.sleep(1)
+
+          else:
+              print("ERROR: La aplicacion no responde")
+              sys.exit(1)
+
+          print(f"HTTP: {codigo}")
+          print(f"Estado: {datos.get('estado')}")
+
+          if codigo != 200 or datos.get("estado") != "activo":
+              print("ERROR: Entrega bloqueada")
+              sys.exit(1)
+
+          print("Entrega autorizada")
+          PY
 
   comprobar_imagen:
     name: Comprobar imagen Docker
@@ -302,7 +387,7 @@ jobs:
           
   publicar_imagen:
     name: Publicar imagen en GHCR
-    needs: [comprobar_imagen, preparar_artefacto]
+    needs: [comprobar_imagen, preparar_artefacto, verificar_entrega]
 
     if: >-
       (github.event_name == 'push'
