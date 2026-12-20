@@ -4,7 +4,9 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+
 APP_VERSION = "1.0"
+LIMITE_PREDETERMINADO = 10
 
 
 def estado_por_tiempo(milisegundos):
@@ -17,7 +19,6 @@ def estado_por_tiempo(milisegundos):
 
 def obtener_estado_aplicacion():
     """Determina el estado de la aplicación según MAINTENANCE_MODE."""
-
     mantenimiento = os.environ.get(
         "MAINTENANCE_MODE", "false"
     ).strip().lower() == "true"
@@ -28,22 +29,44 @@ def obtener_estado_aplicacion():
     return 200, "activo"
 
 
+def obtener_limite_pedidos():
+    """Obtiene el límite de pedidos desde la configuración externa."""
+    valor = os.environ.get("LIMITE_PEDIDOS")
+
+    if valor is None:
+        return LIMITE_PREDETERMINADO
+
+    limite = int(valor)
+
+    if limite < 1:
+        raise ValueError("El límite de pedidos debe ser mayor que cero")
+
+    return limite
+
+
 class Manejador(BaseHTTPRequestHandler):
 
     def do_GET(self):
-
-        if self.path not in ("/", "/salud"):
+        if self.path not in ("/", "/salud", "/pedidos/limite"):
             self.send_error(404, "Ruta no encontrada")
             return
 
         codigo_http, estado = obtener_estado_aplicacion()
 
-        respuesta = {
-            "aplicacion": "portal-pedidos",
-            "estado": estado,
-            "version": APP_VERSION,
-            "entorno": os.environ.get("APP_ENV", "local")
-        }
+        if self.path == "/pedidos/limite":
+            respuesta = {
+                "aplicacion": "portal-pedidos",
+                "version": APP_VERSION,
+                "entorno": os.environ.get("APP_ENV", "local"),
+                "limite": obtener_limite_pedidos()
+            }
+        else:
+            respuesta = {
+                "aplicacion": "portal-pedidos",
+                "estado": estado,
+                "version": APP_VERSION,
+                "entorno": os.environ.get("APP_ENV", "local")
+            }
 
         datos = json.dumps(respuesta).encode("utf-8")
 

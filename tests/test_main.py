@@ -3,7 +3,11 @@ import unittest
 
 from unittest.mock import patch
 
-from app.main import estado_por_tiempo, obtener_estado_aplicacion
+from app.main import (
+    estado_por_tiempo,
+    obtener_estado_aplicacion,
+    obtener_limite_pedidos
+)
 
 
 class PruebasEstado(unittest.TestCase):
@@ -61,6 +65,33 @@ class PruebasMantenimiento(unittest.TestCase):
             self.assertEqual(codigo, 200)
             self.assertEqual(estado, "activo")
 
+class PruebasLimitePedidos(unittest.TestCase):
 
+    def test_limite_predeterminado(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(obtener_limite_pedidos(), 10)
+
+    def test_limite_configurado(self):
+        with patch.dict(
+            os.environ,
+            {"LIMITE_PEDIDOS": "5"}
+        ):
+            self.assertEqual(obtener_limite_pedidos(), 5)
+
+    def test_limite_personalizado(self):
+        with patch.dict(
+            os.environ,
+            {"LIMITE_PEDIDOS": "25"}
+        ):
+            self.assertEqual(obtener_limite_pedidos(), 25)
+
+    def test_limite_invalido(self):
+        with patch.dict(
+            os.environ,
+            {"LIMITE_PEDIDOS": "0"}
+        ):
+            with self.assertRaises(ValueError):
+                obtener_limite_pedidos()
+                
 if __name__ == "__main__":
     unittest.main()

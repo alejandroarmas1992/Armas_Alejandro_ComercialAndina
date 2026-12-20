@@ -4,10 +4,11 @@ name: Integracion continua Comercial Andina
   push:
     branches:
       - main
-      - tarea2-calidad-aplicacion
+      - tarea3-contenedores
 
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
   workflow_dispatch:
     inputs:
@@ -44,7 +45,6 @@ jobs:
         shell: bash
         run: |
           VERSION="$(tr -d '[:space:]' < .bicep-version)"
-
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 
           mkdir -p "$RUNNER_TEMP/bicep-bin"
@@ -54,11 +54,9 @@ jobs:
             --output "$RUNNER_TEMP/bicep-bin/bicep"
 
           chmod +x "$RUNNER_TEMP/bicep-bin/bicep"
-
           echo "$RUNNER_TEMP/bicep-bin" >> "$GITHUB_PATH"
 
       - name: Comprobar version de Bicep
-        shell: bash
         run: bicep --version
 
       - name: Compilar infraestructura
@@ -70,7 +68,6 @@ jobs:
             --outfile build/infra/main.json
 
       - name: Ejecutar linter
-        shell: bash
         run: bicep lint main.bicep
 
       - name: Compilar parametros dev y test
@@ -120,7 +117,6 @@ jobs:
           retention-days: 7
 
 
-  
   probar_app:
     name: Probar aplicacion Python
     runs-on: ubuntu-latest
@@ -140,9 +136,13 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+
           mkdir -p build
+
           python -m compileall -q app
-          python -m unittest discover -s tests -v 2>&1 | tee build/pruebas.log
+
+          python -m unittest discover -s tests -v \
+            2>&1 | tee build/pruebas.log
 
       - name: Conservar resultados de pruebas
         if: always()
@@ -163,6 +163,7 @@ jobs:
           git rev-parse HEAD > build/app/commit.txt
 
           cd build/app
+
           sha256sum portal-pedidos.tgz > SHA256SUMS
 
       - name: Publicar aplicacion validada
@@ -172,6 +173,7 @@ jobs:
           path: build/app/
           if-no-files-found: error
           retention-days: 7
+
 
   preparar_artefacto:
     name: Preparar artefacto de entrega
@@ -214,6 +216,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+
   verificar_entrega:
     name: Verificar disponibilidad para entrega
     needs: [probar_app]
@@ -235,7 +238,9 @@ jobs:
         shell: bash
         run: |
           cd artefacto
+
           sha256sum -c SHA256SUMS
+
           test "$(cat commit.txt)" = "$GITHUB_SHA"
 
       - name: Ejecutar aplicacion desde el artefacto
@@ -295,6 +300,7 @@ jobs:
           print("Entrega autorizada")
           PY
 
+
   comprobar_imagen:
     name: Comprobar imagen Docker
     needs: [validar_iac, probar_app]
@@ -322,6 +328,7 @@ jobs:
             --name portal-ci \
             -p 127.0.0.1:8080:8080 \
             -e APP_ENV=test \
+            -e MAINTENANCE_MODE=false \
             portal-pedidos:ci
 
           for intento in {1..15}; do
@@ -332,8 +339,13 @@ jobs:
             sleep 1
           done
 
-          VERSION=$(python3 -c "from app.main import APP_VERSION; print(APP_VERSION)")
+          VERSION=$(python3 -c \
+            "from app.main import APP_VERSION; print(APP_VERSION)")
 
+          LIMITE=$(python3 -c \
+            "from app.main import LIMITE_PREDETERMINADO; print(LIMITE_PREDETERMINADO)")
+
+          # Comprobar /salud
           STATUS=$(curl -sS --max-time 5 \
             -o /tmp/respuesta.json \
             -w '%{http_code}' \
@@ -350,6 +362,27 @@ jobs:
             and .version == $version' \
             /tmp/respuesta.json
 
+          # Comprobar /pedidos/limite
+          STATUS_LIMITE=$(curl -sS --max-time 5 \
+            -o /tmp/limite.json \
+            -w '%{http_code}' \
+            http://127.0.0.1:8080/pedidos/limite)
+
+          test "$STATUS_LIMITE" = "200"
+
+          cat /tmp/limite.json
+
+          jq -e \
+            --arg version "$VERSION" \
+            --argjson limite "$LIMITE" \
+            '.aplicacion == "portal-pedidos"
+            and .version == $version
+            and .entorno == "test"
+            and .limite == $limite' \
+            /tmp/limite.json
+
+          echo "Imagen Docker comprobada correctamente"
+
       - name: Exportar imagen comprobada
         shell: bash
         run: |
@@ -363,10 +396,12 @@ jobs:
 
           git rev-parse HEAD > build/docker/commit.txt
 
-          python3 -c "from app.main import APP_VERSION; print(APP_VERSION)" \
+          python3 -c \
+            "from app.main import APP_VERSION; print(APP_VERSION)" \
             > build/docker/version.txt
 
           cd build/docker
+
           sha256sum portal-pedidos.tar.gz > SHA256SUMS
 
       - name: Conservar imagen comprobada
@@ -384,7 +419,7 @@ jobs:
           docker logs portal-ci 2>&1 || true
           docker rm -f portal-ci || true
 
-          
+
   publicar_imagen:
     name: Publicar imagen en GHCR
     needs: [comprobar_imagen, preparar_artefacto, verificar_entrega]
@@ -396,7 +431,8 @@ jobs:
       (github.event_name == 'workflow_dispatch'
       && inputs.publicar_imagen
       && (github.ref == 'refs/heads/main'
-      || github.ref == 'refs/heads/demo/version-candidata'))
+      || github.ref == 'refs/heads/demo/version-candidata'
+      || github.ref == 'refs/heads/tarea3-contenedores'))
 
     runs-on: ubuntu-latest
 
@@ -446,7 +482,7 @@ jobs:
 
           CHANNEL="stable"
 
-          if [[ "$GITHUB_REF" == "refs/heads/demo/version-candidata" ]]; then
+          if [[ "$VERSION" == "2.0" ]]; then
             CHANNEL="candidate"
           fi
 
