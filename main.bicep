@@ -16,6 +16,11 @@ param resourcePrefix string = 'stdevops'
 @allowed(['Standard_LRS', 'Standard_GRS', 'Standard_ZRS'])
 param storageSku string = 'Standard_LRS'
 
+@description('Dias de retencion para blobs eliminados.')
+@minValue(1)
+@maxValue(365)
+param blobDeleteRetentionDays int
+
 var accountName = '${resourcePrefix}${uniqueString(resourceGroup().id, environment)}'
 var resourceTags  = {
   proyecto: 'diplomado-devops'
@@ -30,6 +35,7 @@ module storage './modules/storage.bicep' = {
     location: location
     skuName: storageSku
     tags: resourceTags
+    blobDeleteRetentionDays: blobDeleteRetentionDays
   }
 }
 
