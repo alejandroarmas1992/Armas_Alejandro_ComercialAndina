@@ -69,7 +69,7 @@ class PruebasLimitePedidos(unittest.TestCase):
 
     def test_limite_predeterminado(self):
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(obtener_limite_pedidos(), 10)
+            self.assertEqual(obtener_limite_pedidos(), 20)
 
     def test_limite_configurado(self):
         with patch.dict(
