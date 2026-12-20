@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 env:
-  MAINTENANCE_MODE: 'true'
+  MAINTENANCE_MODE: 'false'
 
 jobs:
 
