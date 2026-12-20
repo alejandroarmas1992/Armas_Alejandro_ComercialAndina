@@ -1,8 +1,13 @@
+import os
 import unittest
-from app.main import estado_por_tiempo
+
+from unittest.mock import patch
+
+from app.main import estado_por_tiempo, obtener_estado_aplicacion
 
 
 class PruebasEstado(unittest.TestCase):
+
     def test_respuesta_rapida(self):
         self.assertEqual(estado_por_tiempo(200), "saludable")
 
@@ -21,6 +26,41 @@ class PruebasEstado(unittest.TestCase):
             estado_por_tiempo(501),
             "revisar"
         )
+
+
+class PruebasMantenimiento(unittest.TestCase):
+
+    def test_mantenimiento_activado(self):
+
+        with patch.dict(
+            os.environ,
+            {"MAINTENANCE_MODE": "true"}
+        ):
+            codigo, estado = obtener_estado_aplicacion()
+
+            self.assertEqual(codigo, 503)
+            self.assertEqual(estado, "mantenimiento")
+
+    def test_mantenimiento_desactivado(self):
+
+        with patch.dict(
+            os.environ,
+            {"MAINTENANCE_MODE": "false"}
+        ):
+            codigo, estado = obtener_estado_aplicacion()
+
+            self.assertEqual(codigo, 200)
+            self.assertEqual(estado, "activo")
+
+    def test_mantenimiento_no_definido(self):
+
+        with patch.dict(os.environ, {}, clear=True):
+
+            codigo, estado = obtener_estado_aplicacion()
+
+            self.assertEqual(codigo, 200)
+            self.assertEqual(estado, "activo")
+
 
 if __name__ == "__main__":
     unittest.main()
