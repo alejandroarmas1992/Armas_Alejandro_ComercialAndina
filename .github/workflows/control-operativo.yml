@@ -1,0 +1,117 @@
+name: Control operativo y seguridad del portal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, tarea3-contenedores, tarea4-control-operativo]
+    paths:
+      - 'app/**'
+      - 'Dockerfile'
+      - 'scripts/medir_portal.py'
+      - '.github/workflows/control-operativo.yml'
+      - 'README.md'
+      - 'evidencias/**'
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_REF: ghcr.io/alejandroarmas1992/armas_alejandro_comercialandina@sha256:257108452873b6345d10f57d6129fe4aed9d9b43211144701dc12457673c54b3
+
+jobs:
+  control-operativo:
+    name: Construir una imagen y validar tres escenarios
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Descargar imagen publicada en la Tarea 3
+        run: docker pull "$IMAGE_REF"
+
+      - name: Analizar imagen con Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          version: v0.77.0
+          image-ref: ${{ env.IMAGE_REF }}
+          scanners: vuln
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          format: json
+          output: trivy-report.json
+          exit-code: '0'
+
+      - name: Preparar carpeta de evidencias
+        run: mkdir -p evidencias
+
+      - name: Escenario inicial - límite 5
+        id: inicial
+        shell: bash
+        run: |
+          docker run -d --rm --name portal-inicial -p 127.0.0.1:8081:8080 \
+            -e APP_ENV=test -e MAINTENANCE_MODE=false -e LIMITE_PEDIDOS=5 "$IMAGE_REF"
+          trap 'docker rm -f portal-inicial >/dev/null 2>&1 || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8081/salud >/dev/null && break || sleep 1; done
+          python3 scripts/medir_portal.py --url http://127.0.0.1:8081 --expected-limit 5 --requests-per-route 20 --output evidencias/inicial.json
+
+      - name: Escenario problemático - límite 20 (debe ser detectado)
+        id: problematic
+        continue-on-error: true
+        shell: bash
+        run: |
+          docker run -d --rm --name portal-problematico -p 127.0.0.1:8082:8080 \
+            -e APP_ENV=test -e MAINTENANCE_MODE=false -e LIMITE_PEDIDOS=20 "$IMAGE_REF"
+          trap 'docker rm -f portal-problematico >/dev/null 2>&1 || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8082/salud >/dev/null && break || sleep 1; done
+          python3 scripts/medir_portal.py --url http://127.0.0.1:8082 --expected-limit 5 --requests-per-route 20 --output evidencias/problematico.json
+
+      - name: Escenario recuperado - límite 5 sin reconstruir imagen
+        id: recuperado
+        shell: bash
+        run: |
+          docker run -d --rm --name portal-recuperado -p 127.0.0.1:8083:8080 \
+            -e APP_ENV=test -e MAINTENANCE_MODE=false -e LIMITE_PEDIDOS=5 "$IMAGE_REF"
+          trap 'docker rm -f portal-recuperado >/dev/null 2>&1 || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8083/salud >/dev/null && break || sleep 1; done
+          python3 scripts/medir_portal.py --url http://127.0.0.1:8083 --expected-limit 5 --requests-per-route 20 --output evidencias/recuperado.json
+
+      - name: Registrar resultados y demostrar que la configuración incorrecta fue detectada
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## Control operativo - evidencias'
+            echo '| Escenario | Resultado del control |'
+            echo '|---|---|'
+            for escenario in inicial problematico recuperado; do
+              if [ -f "evidencias/${escenario}.json" ]; then
+                decision=$(jq -r '.decision' "evidencias/${escenario}.json")
+                tasa=$(jq -r '.tasa_errores_pct' "evidencias/${escenario}.json")
+                p90=$(jq -r '.latencia_p90_ms' "evidencias/${escenario}.json")
+                echo "| ${escenario} | ${decision}; errores ${tasa}%; p90 ${p90} ms |"
+              else
+                echo "| ${escenario} | Sin informe |"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          test -s evidencias/inicial.json
+          test -s evidencias/problematico.json
+          test -s evidencias/recuperado.json
+          test "$(jq -r '.decision' evidencias/inicial.json)" = 'ACEPTADA'
+          test "$(jq -r '.decision' evidencias/problematico.json)" = 'RECHAZADA'
+          test "$(jq -r '.decision' evidencias/recuperado.json)" = 'ACEPTADA'
+          test "${{ steps.problematic.outcome }}" = 'failure'
+          echo 'La configuración incorrecta fue detectada y la aplicación fue recuperada. Esta ejecución queda en FAILED deliberadamente para evidenciar el hallazgo.'
+          exit 1
+
+      - name: Conservar informes de pruebas y Trivy
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidencias-control-operativo-${{ github.run_number }}
+          path: |
+            evidencias/*.json
+            trivy-report.json
+          if-no-files-found: warn
+          retention-days: 30

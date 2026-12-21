@@ -1,0 +1,130 @@
+{
+  "url": "http://localhost:8084",
+  "limite_esperado": 5,
+  "solicitudes_por_ruta": 20,
+  "solicitudes_totales": 40,
+  "resultados_por_ruta": {
+    "/salud": {
+      "solicitudes": 20,
+      "errores": 0,
+      "tasa_errores_pct": 0.0,
+      "latencia_p90_ms": 21.04
+    },
+    "/pedidos/limite": {
+      "solicitudes": 20,
+      "errores": 20,
+      "tasa_errores_pct": 100.0,
+      "latencia_p90_ms": 2.51
+    }
+  },
+  "errores_totales": 20,
+  "tasa_errores_pct": 50.0,
+  "latencia_p90_ms": 15.14,
+  "umbrales": {
+    "tasa_errores_pct_max": 1.0,
+    "latencia_p90_ms_max": 500.0
+  },
+  "decision": "RECHAZADA",
+  "detalles_errores": [
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 1,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 2,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 3,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 4,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 5,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 6,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 7,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 8,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 9,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 10,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 11,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 12,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 13,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 14,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 15,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 16,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 17,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 18,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 19,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    },
+    {
+      "ruta": "/pedidos/limite",
+      "solicitud": 20,
+      "error": "Resultado funcional inesperado; se esperaba límite 5 y entorno test; recibido {'aplicacion': 'portal-pedidos', 'version': '2.0', 'entorno': 'test', 'limite': 20}"
+    }
+  ]
+}

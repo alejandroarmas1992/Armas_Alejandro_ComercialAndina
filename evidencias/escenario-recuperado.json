@@ -1,0 +1,29 @@
+{
+  "url": "http://localhost:8084",
+  "limite_esperado": 5,
+  "solicitudes_por_ruta": 20,
+  "solicitudes_totales": 40,
+  "resultados_por_ruta": {
+    "/salud": {
+      "solicitudes": 20,
+      "errores": 0,
+      "tasa_errores_pct": 0.0,
+      "latencia_p90_ms": 26.79
+    },
+    "/pedidos/limite": {
+      "solicitudes": 20,
+      "errores": 0,
+      "tasa_errores_pct": 0.0,
+      "latencia_p90_ms": 2.61
+    }
+  },
+  "errores_totales": 0,
+  "tasa_errores_pct": 0.0,
+  "latencia_p90_ms": 24.73,
+  "umbrales": {
+    "tasa_errores_pct_max": 1.0,
+    "latencia_p90_ms_max": 500.0
+  },
+  "decision": "ACEPTADA",
+  "detalles_errores": []
+}
